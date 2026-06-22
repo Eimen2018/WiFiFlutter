@@ -84,6 +84,7 @@ public class WifiIotPlugin
   private static final int PERMISSIONS_REQUEST_CODE_ACCESS_NETWORK_STATE_IS_CONNECTED = 65655438;
 
   private FlutterPlugin.FlutterPluginBinding flutterPluginBinding; // Add this
+  private ActivityPluginBinding activityBinding;
 
 
   // initialize members of this class with Context
@@ -128,31 +129,40 @@ public class WifiIotPlugin
   @Override
   public void onAttachedToActivity(@NonNull ActivityPluginBinding binding) {
     // init with activity
+    activityBinding = binding;
     initWithActivity(binding.getActivity());
     binding.addRequestPermissionsResultListener(this); // Use the binding
   }
 
   @Override
   public void onDetachedFromActivityForConfigChanges() {
-    // set activity to null
+    // remove permission listener and set activity to null
+    if (activityBinding != null) {
+      activityBinding.removeRequestPermissionsResultListener(this);
+      activityBinding = null;
+    }
     moActivity = null;
   }
 
   @Override
   public void onReattachedToActivityForConfigChanges(@NonNull ActivityPluginBinding binding) {
     // init with activity
+    activityBinding = binding;
     initWithActivity(binding.getActivity());
     binding.addRequestPermissionsResultListener(this); // Use the binding
   }
 
   @Override
   public void onDetachedFromActivity() {
-    // set activity to null, and remove permission listener
-    if (moActivity != null && flutterPluginBinding != null) {
-      ((ActivityPluginBinding) flutterPluginBinding).removeRequestPermissionsResultListener(this);
+    // Remove the permission listener and clear the activity.
+    // NOTE: use the ActivityPluginBinding captured in onAttachedToActivity.
+    // flutterPluginBinding is a FlutterPluginBinding, so casting it to
+    // ActivityPluginBinding threw ClassCastException on every detach.
+    if (activityBinding != null) {
+      activityBinding.removeRequestPermissionsResultListener(this);
+      activityBinding = null;
     }
     moActivity = null;
-
   }
 
 
